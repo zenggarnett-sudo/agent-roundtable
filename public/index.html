@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent 圆桌</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/chat.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="群聊成员">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span><span>Agent 圆桌</span></div>
+    <div class="roster-title">群聊成员</div>
+    <div class="roster">
+      <button class="participant" type="button" data-mention="codex"><span class="avatar codex">C</span><span class="participant-name">Codex<small>@codex</small></span><span class="speaker-signal" aria-hidden="true"></span></button>
+      <button class="participant" type="button" data-mention="claude"><span class="avatar claude">A</span><span class="participant-name">Claude Code<small>@claude</small></span><span class="speaker-signal" aria-hidden="true"></span></button>
+      <button class="participant" type="button" data-mention="gemini"><span class="avatar gemini">G</span><span class="participant-name">Antigravity CLI<small>@gemini</small></span><span class="speaker-signal" aria-hidden="true"></span></button>
+    </div>
+    <div class="sidebar-footer">本机工作区 <span>127.0.0.1</span></div>
+  </aside>
+  <main>
+    <header class="room-header">
+      <div>
+        <h1>任务讨论</h1>
+        <p class="room-status" data-state="connecting"><span aria-hidden="true"></span><span id="status" role="status">正在连接…</span></p>
+      </div>
+      <button id="stop" class="stop" type="button" hidden>停止讨论</button>
+    </header>
+    <section class="conversation" aria-label="聊天记录">
+      <div id="empty" class="empty">
+        <div class="faces" aria-hidden="true"><i></i><span class="avatar codex">C</span><span class="avatar claude">A</span><span class="avatar gemini">G</span></div>
+        <h2>把任务放到桌上</h2>
+        <p>发一条消息让三位一起分析，也可以用 @ 点名。每位都能看到前面的发言。</p>
+        <button id="example" type="button">试一个讨论题</button>
+      </div>
+      <div id="messages" class="messages" role="log" aria-live="polite"></div>
+      <div id="live-message" class="messages live-message" aria-live="off"></div>
+    </section>
+    <footer class="composer-area">
+      <form id="composer">
+        <label class="sr-only" for="draft">群聊消息</label>
+        <textarea id="draft" placeholder="输入任务，或用 @ 点名…" maxlength="4000" rows="2"></textarea>
+        <input id="attachment-input" type="file" multiple hidden>
+        <ul id="attachments" class="attachment-list" aria-label="待发送附件" hidden></ul>
+        <div class="controls">
+          <div class="composer-tools">
+            <button id="attach" class="attach" type="button" title="添加图片、PDF 或 UTF-8 文本">＋ 附件</button>
+            <select id="rounds" aria-label="讨论轮次">
+              <option value="1">一轮分析</option>
+              <option value="2" selected>两轮讨论与复核</option>
+            </select>
+          </div>
+          <button id="send" class="send" type="submit"><span id="send-label">发送</span> <span aria-hidden="true">↗</span></button>
+        </div>
+      </form>
+      <div class="composer-note"><span id="notice" role="status"></span><span><kbd>Enter</kbd> 发送 <kbd>Shift + Enter</kbd> 换行</span></div>
+    </footer>
+  </main>
+</body>
+</html>
