@@ -8,7 +8,7 @@
   --muted: #9bacc7;
   --cyan: #6ce4f6;
   --mono: "SFMono-Regular", "Cascadia Code", Consolas, monospace;
-  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }

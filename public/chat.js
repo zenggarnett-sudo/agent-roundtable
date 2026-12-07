@@ -1,5 +1,5 @@
-const names = { codex: 'Codex', claude: 'Claude Code', gemini: 'Antigravity CLI', user: '你' };
-const initials = { codex: 'C', claude: 'A', gemini: 'G', user: '你' };
+const names = { codex: 'Codex', claude: 'Claude Code', gemini: 'Antigravity CLI', user: 'あなた' };
+const initials = { codex: 'C', claude: 'A', gemini: 'G', user: '私' };
 const $ = selector => document.querySelector(selector);
 const form = $('#composer');
 const draft = $('#draft');
@@ -33,7 +33,7 @@ let active = null;
 let atLeastOneRefresh = false;
 let liveEntry;
 let liveText;
-const formatTime = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+const formatTime = new Intl.DateTimeFormat('ja-JP', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 function entry(message) {
   const row = document.createElement('article');
@@ -56,9 +56,9 @@ function entry(message) {
   meta.append(name, time);
   if (message.round) {
     const round = document.createElement('small');
-    const labels = { error: '调用失败', live: '正在发言', interrupted: '被插话打断' };
+    const labels = { error: '応答エラー', live: '回答中', interrupted: '割り込みで中断' };
     const label = labels[message.kind];
-    round.textContent = `第 ${message.round} 轮${label ? ` · ${label}` : ''}`;
+    round.textContent = `第${message.round}ラウンド${label ? ` · ${label}` : ''}`;
     meta.append(round);
   }
   const text = document.createElement('p');
@@ -69,7 +69,7 @@ function entry(message) {
   if (message.attachments?.length) {
     const files = document.createElement('ul');
     files.className = 'attachment-list sent-attachments';
-    files.setAttribute('aria-label', '已发送附件');
+    files.setAttribute('aria-label', '送信済みの添付ファイル');
     for (const file of message.attachments) {
       const item = document.createElement('li');
       const link = document.createElement('a');
@@ -82,7 +82,7 @@ function entry(message) {
         preview.loading = 'lazy';
         link.append(preview);
       }
-      link.append(file.name + (file.type === 'pdf' ? ` · ${file.pages} 页` : ''));
+      link.append(file.name + (file.type === 'pdf' ? ` · ${file.pages}ページ` : ''));
       item.append(link);
       files.append(item);
     }
@@ -97,7 +97,7 @@ async function request(path, body) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || '请求失败。');
+  if (!response.ok) throw new Error(result.error || '通信に失敗しました。');
   return result;
 }
 
@@ -105,15 +105,15 @@ function updateControls() {
   send.disabled = sending || readingFiles;
   attach.disabled = sending || readingFiles;
   rounds.disabled = Boolean(active);
-  sendLabel.textContent = active ? '插话' : '发送';
-  draft.placeholder = active ? '插话，或用 @ 点名让成员接着回答…' : '输入任务，或用 @ 点名…';
+  sendLabel.textContent = active ? '割り込む' : '送信';
+  draft.placeholder = active ? '質問を追加、または @ で次の回答者を指定…' : 'メッセージを入力、または @ で相手を指定…';
   stop.hidden = !active;
   stop.disabled = Boolean(active?.stopping);
   roomStatus.dataset.state = active?.stopping ? 'stopping' : active ? 'active' : 'ready';
-  statusText.textContent = active?.stopping ? '正在停止讨论…' : active?.waiting
-    ? `${names[active.speaker]} 即将接话…` : active
-    ? `${names[active.speaker]} 正在发言 · 第 ${active.round}/${active.rounds} 轮`
-    : '圆桌就绪';
+  statusText.textContent = active?.stopping ? '回答を停止しています…' : active?.waiting
+    ? `${names[active.speaker]} の回答を準備中…` : active
+    ? `${names[active.speaker]} が回答中 · ${active.round}/${active.rounds}ラウンド`
+    : 'メッセージを送信できます';
   for (const button of participants) {
     button.classList.toggle('speaking', !active?.stopping && !active?.waiting && active?.speaker === button.dataset.mention);
   }
@@ -178,11 +178,11 @@ function renderAttachments() {
   attachments.forEach((file, index) => {
     const item = document.createElement('li');
     const name = document.createElement('span');
-    name.textContent = file.name + (file.mime === 'application/pdf' ? ' · PDF' : file.mime ? ' · 图片' : '');
+    name.textContent = file.name + (file.mime === 'application/pdf' ? ' · PDF' : file.mime ? ' · 画像' : '');
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.textContent = '×';
-    remove.setAttribute('aria-label', `移除 ${file.name}`);
+    remove.setAttribute('aria-label', `${file.name} を削除`);
     remove.disabled = sending || readingFiles;
     remove.addEventListener('click', () => {
       if (sending || readingFiles) return;
@@ -210,7 +210,7 @@ fileInput.addEventListener('change', async () => {
   fileInput.value = '';
   if (!files.length) return;
   if (files.length + attachments.length > 3) {
-    notice.textContent = '一次最多上传 3 个附件。';
+    notice.textContent = '1メッセージに添付できるファイルは3個までです。';
     return;
   }
   const media = item => item.mime || mediaType(item);
@@ -219,7 +219,7 @@ fileInput.addEventListener('change', async () => {
   const textBytes = combined.filter(file => !media(file)).reduce((sum, file) => sum + file.size, 0);
   if (combined.some(file => file.size > (media(file) ? 8 * 1024 ** 2 : 24_000)) ||
       mediaBytes > 12 * 1024 ** 2 || textBytes > 48_000) {
-    notice.textContent = '图片和 PDF 单个最多 8 MB、合计 12 MB，文本单个最多 24 KB、合计 48 KB。';
+    notice.textContent = '画像と PDF は1ファイル8 MiB、合計12 MiBまでです。テキストは1ファイル24 KB、合計48 KBまでです。';
     return;
   }
   readingFiles = true;
@@ -237,7 +237,7 @@ fileInput.addEventListener('change', async () => {
     }));
     attachments.push(...loaded);
   } catch {
-    notice.textContent = '请选择 PNG、JPEG、WebP、PDF 或有内容的 UTF-8 文本。';
+    notice.textContent = 'PNG、JPEG、WebP、PDF、または内容のある UTF-8 テキストを選んでください。';
   } finally {
     readingFiles = false;
     updateControls();
@@ -271,7 +271,7 @@ for (const button of participants) {
   });
 }
 $('#example').addEventListener('click', () => {
-  draft.value = '我们要做一个书签整理工具。请各自提出最值得先做的功能，再检查彼此方案里遗漏的使用场景。';
+  draft.value = 'ブックマークを整理するツールを考えています。最初に作るべき機能を一つずつ提案し、他の案で見落とされている利用場面も教えてください。';
   draft.focus();
 });
 
@@ -285,5 +285,5 @@ events.addEventListener('draft', event => {
 });
 events.addEventListener('error', () => {
   roomStatus.dataset.state = 'offline';
-  statusText.textContent = '本地服务未连接，正在重试…';
+  statusText.textContent = 'ローカルサーバーに接続できません。再接続しています…';
 });

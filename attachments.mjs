@@ -17,34 +17,34 @@ const types = {
 
 export async function prepareAttachments(input) {
   if (input === undefined) return [];
-  if (!Array.isArray(input) || input.length > 3) throw new Error('一次最多上传 3 个附件。');
+  if (!Array.isArray(input) || input.length > 3) throw new Error('1メッセージに添付できるファイルは3個までです。');
 
   let textSize = 0;
   let mediaSize = 0;
   const checked = input.map(file => {
     if (typeof file?.name !== 'string' || !file.name.trim() ||
         /[\x00-\x1f\x7f/\\]/.test(file.name) || file.name.length > 200) {
-      throw new Error('附件名无效。');
+      throw new Error('添付ファイル名が無効です。');
     }
     const { name } = file;
     if (typeof file.text === 'string') {
       if (!file.text.trim() || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(file.text)) {
-        throw new Error('文本附件需要是有内容的 UTF-8 文件。');
+        throw new Error('内容のある UTF-8 テキストを添付してください。');
       }
       const size = Buffer.byteLength(file.text);
       textSize += size;
-      if (size > 24_000 || textSize > 48_000) throw new Error('文本附件单个最多 24 KB，合计最多 48 KB。');
+      if (size > 24_000 || textSize > 48_000) throw new Error('テキストは1ファイル24 KB、合計48 KBまでです。');
       return { name, text: file.text };
     }
     if (!Object.hasOwn(types, file.mime) || typeof file.data !== 'string' ||
         file.data.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(file.data)) {
-      throw new Error('请上传 PNG、JPEG、WebP、PDF 或 UTF-8 文本。');
+      throw new Error('PNG、JPEG、WebP、PDF、または UTF-8 テキストを添付してください。');
     }
     const bytes = Buffer.from(file.data, 'base64');
-    if (!types[file.mime](bytes)) throw new Error(`「${name}」的文件内容与格式不符。`);
+    if (!types[file.mime](bytes)) throw new Error(`「${name}」の内容が指定されたファイル形式と一致しません。`);
     mediaSize += bytes.length;
     if (bytes.length > 8 * 1024 ** 2 || mediaSize > 12 * 1024 ** 2) {
-      throw new Error('图片和 PDF 单个最多 8 MB，合计最多 12 MB。');
+      throw new Error('画像と PDF は1ファイル8 MiB、合計12 MiBまでです。');
     }
     return { name, mime: file.mime, bytes };
   });
@@ -73,10 +73,10 @@ export async function prepareAttachments(input) {
         if (meta.text) file.extracted = meta.text;
       } catch (error) {
         const detail = error.stderr?.trim();
-        throw new Error(`「${file.name}」：${detail && detail.length < 140 ? detail : '图片或 PDF 处理失败。'}`);
+        throw new Error(`「${file.name}」：${detail && detail.length < 140 ? detail : '画像または PDF を処理できませんでした。'}`);
       }
       pages += file.pages;
-      if (pages > 12) throw new Error('一条消息的图片与 PDF 页数合计最多 12。');
+      if (pages > 12) throw new Error('1メッセージに含められる画像と PDF のページは合計12までです。');
     }
     return prepared;
   } catch (error) {
@@ -92,7 +92,7 @@ export async function discardAttachments(files) {
 
 export function attachmentVisuals(files = []) {
   return files.flatMap(file => file.id ? Array.from({ length: file.pages }, (_, index) => ({
-    label: file.type === 'pdf' ? `${file.name} 第 ${index + 1} 页` : file.name,
+    label: file.type === 'pdf' ? `${file.name} ${index + 1}ページ目` : file.name,
     path: join(storage, file.id, `${index + 1}.jpg`),
   })) : []);
 }

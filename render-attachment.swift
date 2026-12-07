@@ -45,7 +45,7 @@ func render() throws {
             try saveJPEG(bitmap, at: output.appendingPathComponent("\(index + 1).jpg"))
             if let text = page.string?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
                extracted.count < 12000 {
-                extracted += "第 \(index + 1) 页\n" + String(text.prefix(12000 - extracted.count)) + "\n"
+                extracted += "\(index + 1)ページ目\n" + String(text.prefix(12000 - extracted.count)) + "\n"
             }
         }
         let metadata: [String: Any] = ["pages": document.pageCount, "text": extracted]
@@ -71,11 +71,11 @@ do {
 } catch {
     let message: String
     switch error {
-    case Failure.invalidImage: message = "图片损坏或像素超过 6000 万。"
-    case Failure.invalidPDF: message = "无法打开该 PDF。"
-    case Failure.lockedPDF: message = "请先解锁受密码保护的 PDF。"
-    case Failure.pageLimit: message = "每个 PDF 最多 8 页，请拆分后再上传。"
-    default: message = "无法渲染附件。"
+    case Failure.invalidImage: message = "画像が破損しているか、6,000万画素を超えています。"
+    case Failure.invalidPDF: message = "PDF を開けませんでした。"
+    case Failure.lockedPDF: message = "PDF のパスワード保護を解除してから添付してください。"
+    case Failure.pageLimit: message = "PDF は1ファイル8ページまでです。分割して添付してください。"
+    default: message = "添付ファイルのプレビューを生成できませんでした。"
     }
     FileHandle.standardError.write(Data(message.utf8))
     exit(1)

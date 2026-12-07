@@ -8,7 +8,7 @@ export const replyLimit = 16_000;
 function codexStream({ child, workspace, prompt, visuals, delta, finish }) {
   const completed = [];
   const send = (method, params, id) => child.stdin.write(JSON.stringify({ method, params, id }) + '\n');
-  send('initialize', { clientInfo: { name: 'agent_roundtable', title: 'Agent 圆桌', version: '1.0.0' } }, 1);
+  send('initialize', { clientInfo: { name: 'agent_roundtable', title: 'Agent Roundtable', version: '1.0.0' } }, 1);
   return event => {
     if (event.id !== undefined && event.method) {
       child.stdin.write(JSON.stringify({
@@ -37,7 +37,7 @@ function codexStream({ child, workspace, prompt, visuals, delta, finish }) {
     } else if (event.method === 'turn/completed') {
       const { turn } = event.params;
       if (turn.status === 'completed') finish(completed.join('\n\n'));
-      else finish(null, turn.error?.message || 'Codex 发言未完成。');
+      else finish(null, turn.error?.message || 'Codex の回答が途中で終了しました。');
     }
   };
 }
@@ -49,7 +49,7 @@ function antigravityVisualStream({ child, workspace, prompt, visuals, delta, fin
   let text = '';
   request(1, 'initialize', {
     protocolVersion: 1, clientCapabilities: {},
-    clientInfo: { name: 'agent_roundtable', title: 'Agent 圆桌', version: '1.0.0' },
+    clientInfo: { name: 'agent_roundtable', title: 'Agent Roundtable', version: '1.0.0' },
   });
   return event => {
     if (event.id !== undefined && event.method) {
@@ -62,7 +62,7 @@ function antigravityVisualStream({ child, workspace, prompt, visuals, delta, fin
       finish(null, event.error.message);
     } else if (event.id === 1) {
       if (!event.result.agentCapabilities?.promptCapabilities?.image) {
-        return finish(null, '当前 Antigravity CLI 不支持图像输入。');
+        return finish(null, 'このバージョンの Antigravity CLI では画像入力を利用できません。');
       }
       request(2, 'session/new', { cwd: workspace, mcpServers: [] });
     } else if (event.id === 2) {
@@ -79,7 +79,7 @@ function antigravityVisualStream({ child, workspace, prompt, visuals, delta, fin
         ],
       });
     } else if (event.id === 4) {
-      if (event.result.stopReason === 'cancelled') finish(null, 'Antigravity CLI 发言已取消。');
+      if (event.result.stopReason === 'cancelled') finish(null, 'Antigravity CLI の回答を中止しました。');
       else finish(text);
     } else if (event.method === 'session/update') {
       const update = event.params.update;
@@ -122,7 +122,7 @@ export const agents = {
           delta(event.event.delta.text);
         }
         if (event.type === 'result') {
-          if (event.is_error) finish(null, event.result || 'Claude Code 返回错误。');
+          if (event.is_error) finish(null, event.result || 'Claude Code でエラーが発生しました。');
           else finish(event.result);
         }
       };
@@ -146,13 +146,13 @@ export const agents = {
         }
         if (event.event === 'result') {
           if (event.result.status === 'SUCCESS') finish(event.result.response);
-          else finish(null, event.result.error || 'Antigravity CLI 未完成发言。');
+          else finish(null, event.result.error || 'Antigravity CLI の回答が途中で終了しました。');
         }
       };
     },
     authError(stderr) {
       return /authentication required|not authenticated|please (sign|log) in/i.test(stderr)
-        ? 'Antigravity CLI 需要登录。在终端运行 ~/.local/bin/agy，完成登录后重试。'
+        ? 'Antigravity CLI へのログインが必要です。ターミナルで ~/.local/bin/agy を実行してログインし、もう一度お試しください。'
         : null;
     },
   },
@@ -205,8 +205,8 @@ export function askAgent(agent, workspace, prompt, signal, onText, visuals = [])
       }
     }
 
-    const onAbort = () => stop('讨论已停止。');
-    const deadline = setTimeout(() => stop('等待响应超过 3 分钟。'), 180_000);
+    const onAbort = () => stop('回答を停止しました。');
+    const deadline = setTimeout(() => stop('応答を3分以上待っても回答がありませんでした。'), 180_000);
     signal.addEventListener('abort', onAbort, { once: true });
     if (signal.aborted) onAbort();
     child.stdin.on('error', () => {});
@@ -219,11 +219,11 @@ export function askAgent(agent, workspace, prompt, signal, onText, visuals = [])
       try { event = JSON.parse(line); }
       catch { return; }
       try { consume(event); }
-      catch (error) { stop(`读取 CLI 回复失败。 ${error.message}`); }
+      catch (error) { stop(`CLI の応答を読み取れませんでした。 ${error.message}`); }
     }
     child.stdout.setEncoding('utf8').on('data', chunk => {
       outputSize += chunk.length;
-      if (outputSize > 4_000_000) return stop('CLI 输出超过限制。');
+      if (outputSize > 4_000_000) return stop('CLI の出力が上限を超えました。');
       const lines = (pending + chunk).split('\n');
       pending = lines.pop();
       for (const line of lines) consumeLine(line);
@@ -243,7 +243,7 @@ export function askAgent(agent, workspace, prompt, signal, onText, visuals = [])
       if (reply?.trim() && (code === 0 || protocol.closeOnFinish)) {
         return resolve(reply.trim().slice(0, replyLimit));
       }
-      reject(new Error(code === 0 ? 'CLI 没有返回发言。' : stderr.trim() || `CLI 退出码为 ${code}。`));
+      reject(new Error(code === 0 ? 'CLI から回答が返りませんでした。' : stderr.trim() || `CLI が終了コード ${code} で終了しました。`));
     });
   });
 }
